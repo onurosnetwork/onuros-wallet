@@ -3,7 +3,7 @@
 > **Native, Portable GUI Shielded Wallet for Onuros Network with Sub-Second Zero-Scan Synchronization**
 
 [![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64-cyan.svg)]()
+[![CI Test Suite](https://github.com/onurosnetwork/onuros-wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/onurosnetwork/onuros-wallet/actions/workflows/ci.yml) [![Platform](https://img.shields.io/badge/platform-Windows%20x64-cyan.svg)]()
 [![Post--Quantum](https://img.shields.io/badge/quantum--safe-MAYO--3%20Level%203-purple.svg)]()
 
 ---
@@ -39,3 +39,4 @@ The resulting binary will be located at:
 ## License
 
 Dual-licensed under MIT or Apache-2.0.
+

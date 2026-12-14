@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Release - Windows GUI
+    runs-on: windows-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Build Release Binary
+        run: cargo build --release -p onuros-gui
+
+      - name: Rename & Hash Binary
+        shell: bash
+        run: |
+          mv target/release/onuros-wallet.exe Onuros-Wallet-Windows-x64.exe
+          sha256sum Onuros-Wallet-Windows-x64.exe > Onuros-Wallet-Windows-x64.exe.sha256
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            Onuros-Wallet-Windows-x64.exe
+            Onuros-Wallet-Windows-x64.exe.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
