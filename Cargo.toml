@@ -4,6 +4,7 @@ members = [
     "crates/mayo-core",
     "crates/onuros-protocol",
     "crates/onuros-gui",
+    "crates/onuros-wallet-core",
 ]
 
 [workspace.package]
