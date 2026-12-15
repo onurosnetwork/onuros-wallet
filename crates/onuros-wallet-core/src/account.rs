@@ -2,7 +2,7 @@
 
 use crate::vault::MasterSeed;
 use mayo_core::{MayoAddress, MayoKeyPair, MayoPublicKey, MayoSecretKey};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Incoming Viewing Key (IVK) for scanning unspent incoming notes without spending capability.
 #[derive(Clone, Debug, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
@@ -40,7 +40,7 @@ impl WalletAccount {
         let mut hasher = blake3::Hasher::new();
         hasher.update(b"ONRS_ACCOUNT_KEYPAIR_V1");
         hasher.update(seed.as_bytes());
-        let derived_seed = *hasher.finalize().as_bytes();
+        let derived_seed = Zeroizing::new(*hasher.finalize().as_bytes());
 
         let keypair = MayoKeyPair::from_seed(&derived_seed)?;
 
