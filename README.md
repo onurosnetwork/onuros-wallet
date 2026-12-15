@@ -6,7 +6,7 @@ This repository contains a Rust wallet core and a legacy HTML/Tao/Wry desktop GU
 
 ## Components
 
-- crates/onuros-wallet-core — master seed vault, account derivation, note tracking, transaction construction, receipts, and experimental privacy-pool artifact interfaces.
+- crates/onuros-wallet-core — the workspace currently builds only master-seed vault and account derivation. Legacy sync, transfer, receipt, and privacy-pool modules remain quarantined and are not exported or tested until their missing storage/node integration is implemented.
 - crates/mayo-core — typed wrapper around the upstream MAYO implementation.
 - crates/onuros-gui — desktop WebView wrapper and legacy HTML UI.
 
