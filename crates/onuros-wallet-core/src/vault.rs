@@ -5,7 +5,7 @@ use chacha20poly1305::{aead::Aead, ChaCha20Poly1305, KeyInit, Nonce};
 use rand::{CryptoRng, Rng, RngExt};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 pub const SEED_BYTES: usize = 32;
 pub const SALT_BYTES: usize = 16;
@@ -15,6 +15,8 @@ pub const NONCE_BYTES: usize = 12;
 pub enum VaultError {
     #[error("Key derivation failed")]
     KdfError,
+    #[error("New vault passwords must contain at least 12 bytes and at most 1024 bytes")]
+    WeakPassword,
     #[error("Encryption failed")]
     EncryptionError,
     #[error("Decryption failed: Incorrect password or corrupted vault")]
@@ -61,6 +63,9 @@ impl EncryptedVault {
         password: &str,
         rng: &mut R,
     ) -> Result<Self, VaultError> {
+        if !(12..=1024).contains(&password.as_bytes().len()) {
+            return Err(VaultError::WeakPassword);
+        }
         let mut salt = [0u8; SALT_BYTES];
         rng.fill(&mut salt);
 
@@ -68,23 +73,20 @@ impl EncryptedVault {
         rng.fill(&mut nonce_bytes);
 
         // 1. Derive 32-byte encryption key with Argon2id
-        let mut derived_key = [0u8; 32];
+        let mut derived_key = Zeroizing::new([0u8; 32]);
         let argon2 = Argon2::default();
         argon2
-            .hash_password_into(password.as_bytes(), &salt, &mut derived_key)
+            .hash_password_into(password.as_bytes(), &salt, &mut *derived_key)
             .map_err(|_| VaultError::KdfError)?;
 
         // 2. Encrypt seed with ChaCha20Poly1305
-        let cipher = ChaCha20Poly1305::new_from_slice(&derived_key)
+        let cipher = ChaCha20Poly1305::new_from_slice(&derived_key[..])
             .map_err(|_| VaultError::EncryptionError)?;
         let nonce = Nonce::from_slice(&nonce_bytes);
 
         let ciphertext = cipher
             .encrypt(nonce, seed.as_bytes().as_ref())
             .map_err(|_| VaultError::EncryptionError)?;
-
-        // Securely erase derived key from RAM
-        derived_key.zeroize();
 
         Ok(Self {
             version: 1,
@@ -97,31 +99,32 @@ impl EncryptedVault {
 
     /// Decrypts the master seed using the user's password.
     pub fn decrypt(&self, password: &str) -> Result<MasterSeed, VaultError> {
+        if self.version != 1 || self.kdf != "argon2id_chacha20poly1305" {
+            return Err(VaultError::DecryptionError);
+        }
         let salt = hex::decode(&self.salt_hex).map_err(|_| VaultError::DecryptionError)?;
         let nonce_bytes = hex::decode(&self.nonce_hex).map_err(|_| VaultError::DecryptionError)?;
         let ciphertext = hex::decode(&self.ciphertext_hex).map_err(|_| VaultError::DecryptionError)?;
 
-        if salt.len() != SALT_BYTES || nonce_bytes.len() != NONCE_BYTES {
+        if salt.len() != SALT_BYTES || nonce_bytes.len() != NONCE_BYTES || ciphertext.len() != SEED_BYTES + 16 {
             return Err(VaultError::DecryptionError);
         }
 
         // 1. Re-derive encryption key
-        let mut derived_key = [0u8; 32];
+        let mut derived_key = Zeroizing::new([0u8; 32]);
         let argon2 = Argon2::default();
         argon2
-            .hash_password_into(password.as_bytes(), &salt, &mut derived_key)
+            .hash_password_into(password.as_bytes(), &salt, &mut *derived_key)
             .map_err(|_| VaultError::KdfError)?;
 
         // 2. Decrypt with ChaCha20Poly1305
-        let cipher = ChaCha20Poly1305::new_from_slice(&derived_key)
+        let cipher = ChaCha20Poly1305::new_from_slice(&derived_key[..])
             .map_err(|_| VaultError::DecryptionError)?;
         let nonce = Nonce::from_slice(&nonce_bytes);
 
-        let plaintext = cipher
-            .decrypt(nonce, ciphertext.as_ref())
-            .map_err(|_| VaultError::DecryptionError)?;
-
-        derived_key.zeroize();
+        let plaintext = Zeroizing::new(
+            cipher.decrypt(nonce, ciphertext.as_ref()).map_err(|_| VaultError::DecryptionError)?,
+        );
 
         if plaintext.len() != SEED_BYTES {
             return Err(VaultError::DecryptionError);
