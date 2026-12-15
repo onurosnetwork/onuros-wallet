@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use onuros_protocol::Note;
 use wormhole_storage::{StorageError, WormholeStore};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// An owned note tracked by the local wallet.
 #[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
@@ -39,8 +39,8 @@ impl TrackedNote {
     }
 
     pub fn to_note(&self, owner: mayo_core::MayoAddress) -> Result<(Note, [u8; 32]), &'static str> {
-        let mut blinding_bytes = hex::decode(&self.blinding_hex).map_err(|_| "Invalid blinding hex")?;
-        let mut secret_bytes = hex::decode(&self.spending_secret_hex).map_err(|_| "Invalid secret hex")?;
+        let mut blinding_bytes = Zeroizing::new(hex::decode(&self.blinding_hex).map_err(|_| "Invalid blinding hex")?);
+        let mut secret_bytes = Zeroizing::new(hex::decode(&self.spending_secret_hex).map_err(|_| "Invalid secret hex")?);
 
         if blinding_bytes.len() != 32 || secret_bytes.len() != 32 {
             blinding_bytes.zeroize();
