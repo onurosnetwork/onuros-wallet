@@ -99,6 +99,9 @@ impl EncryptedVault {
 
     /// Decrypts the master seed using the user's password.
     pub fn decrypt(&self, password: &str) -> Result<MasterSeed, VaultError> {
+        if password.as_bytes().is_empty() || password.as_bytes().len() > 1024 {
+            return Err(VaultError::DecryptionError);
+        }
         if self.version != 1 || self.kdf != "argon2id_chacha20poly1305" {
             return Err(VaultError::DecryptionError);
         }
@@ -169,5 +172,11 @@ mod tests {
 
         // 3. Decrypt with wrong password must fail
         assert!(loaded_vault.decrypt("WrongPassword!").is_err());
+        assert!(EncryptedVault::encrypt(&original_seed, "short", &mut rng).is_err());
+
+        let mut unsupported = loaded_vault.clone();
+        unsupported.version = 2;
+        assert!(unsupported.decrypt(password).is_err());
+
     }
 }
