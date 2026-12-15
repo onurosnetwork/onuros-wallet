@@ -4,22 +4,17 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Shielded MAYO-3 CLI Wallet for Wormhole Chain with Encrypted Vaults"
-
-[[bin]]
-name = "wormhole-cli"
-path = "src/bin/wormhole_cli.rs"
+description = "Experimental Onuros wallet key and encrypted-vault library"
+autobins = false
 
 [dependencies]
 mayo-core = { path = "../mayo-core" }
 onuros-protocol = { path = "../onuros-protocol" }
-# wormhole-storage
-# wormhole-node
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 blake3 = { version = "1.5", default-features = false }
-rand = { version = "0.10", default-features = false }
-zeroize = { version = "1.8", default-features = false, features = ["derive"] }
+rand = "0.10"
+zeroize = { version = "1.8", default-features = false, features = ["alloc", "derive"] }
 thiserror = "2.0"
 serde = { version = "1.0", default-features = false, features = ["derive"] }
 serde_json = "1.0"
@@ -33,12 +28,9 @@ rand = "0.10"
 default = ["std"]
 std = [
     "mayo-core/std",
-    "wormhole-protocol/std",
-    "wormhole-storage/std",
-    "wormhole-node/std",
+    "onuros-protocol/std",
     "blake3/std",
     "zeroize/std",
     "serde/std",
     "hex/std",
 ]
-
